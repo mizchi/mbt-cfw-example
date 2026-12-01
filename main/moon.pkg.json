@@ -1,9 +1,0 @@
-{
-  "import": [],
-  "link": {
-    "wasm-gc": {
-      "export-memory-name": "memory",
-      "exports": ["run", "handle"]
-    }
-  }
-}

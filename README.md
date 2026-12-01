@@ -5,8 +5,18 @@ WIP
 ## Run
 
 ```bash
-$ moon build --target wasm-gc
-$ deno run -A --v8-flags=--experimental-wasm-jspi run.ts
+moon build --release
+deno run --allow-read --allow-net=jsonplaceholder.typicode.com run.ts
+deno test --allow-read run_test.ts
+```
+
+To serve the same Wasm module with the local Cloudflare Workers runtime, build
+it as above and start Wrangler from the `cf` directory.
+
+```bash
+cd cf
+pnpm install --frozen-lockfile
+pnpm exec wrangler dev
 ```
 
 ## MIT License
