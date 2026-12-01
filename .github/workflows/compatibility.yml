@@ -1,0 +1,46 @@
+name: Compatibility
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  wasm-gc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.5.4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Build Wasm GC and test with Deno
+        run: |
+          moon fmt --check
+          moon check --deny-warn
+          moon build --release
+          deno fmt --check run.ts run_test.ts cf/worker.ts
+          deno test --allow-read run_test.ts
+      - name: Test the local Cloudflare Worker
+        working-directory: cf
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          corepack pnpm install --frozen-lockfile
+          corepack pnpm exec wrangler dev --ip 127.0.0.1 --port 8787 > "$RUNNER_TEMP/wrangler.log" 2>&1 &
+          worker_pid=$!
+          trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
+          if ! response=$(curl --silent --show-error --fail --retry 12 --retry-delay 1 --retry-connrefused --max-time 3 http://127.0.0.1:8787/); then
+            cat "$RUNNER_TEMP/wrangler.log"
+            exit 1
+          fi
+          test "$response" = "Hello, World!"
